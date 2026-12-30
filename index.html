@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Send Plan</title>
+<meta name="claude:search" content="A climbing session coach over a 24-week bouldering plan. Check in with your time, energy and soreness, get a session built from your history, then follow it step by step with set counters and rest timers, and log it. Also a workout tracker.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f0f1f4;--card:#fff;--ink:#1b1d2b;--mut:#5d6072;--line:#d3d5de;--c:#2457d6;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#14151f;--card:#212333;--ink:#eef0f8;--mut:#a3a7bd;--line:#383b50;--on:#0f1018}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#14151f;--card:#212333;--ink:#eef0f8;--mut:#a3a7bd;--line:#383b50;--on:#0f1018}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Barlow,system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:18px}
+h1,h2,.big{font-family:'Barlow Condensed',Impact,sans-serif;line-height:1.05;margin:0 0 8px}
+h1{font-size:46px}h2{font-size:24px;margin-top:22px}.big{font-size:72px;font-variant-numeric:tabular-nums;text-align:center;margin:8px 0}
+.mut{color:var(--mut);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+button,input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 14px}
+input,textarea{width:100%;margin-top:8px}
+button.on{background:var(--c);border-color:var(--c);color:var(--on)}
+button.go{display:block;width:100%;background:var(--c);border-color:var(--c);color:var(--on);font-weight:600;font-size:20px;padding:16px;margin-top:18px}
+.card{background:var(--card);border-radius:18px;padding:18px;margin:12px 0;border-top:8px solid var(--c)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.route{display:flex;gap:6px;margin:6px 0 14px}.route i{flex:1;height:14px;border-radius:45% 55% 50% 50%;background:var(--line)}.route i.on{background:var(--c)}
+[contenteditable]{border-bottom:1px dashed var(--line)}
+body{min-height:100vh;background:radial-gradient(120% 45% at 50% 0,color-mix(in srgb,var(--c) 28%,var(--bg)),var(--bg))}
+h1{font-size:54px}
+button{border:2px solid var(--line);border-radius:14px;font-weight:600;box-shadow:0 4px 0 var(--line);transition:transform .08s,box-shadow .08s;touch-action:manipulation}
+button:active{transform:translateY(4px);box-shadow:0 0 0 var(--line)}
+.chips button{flex:1 0 auto}
+button.on,button.go{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 82%,#fff),var(--c));border-color:var(--c);box-shadow:0 4px 0 color-mix(in srgb,var(--c) 60%,#000)}
+button.go{border-radius:18px;font:700 26px 'Barlow Condensed',Impact,sans-serif;margin-bottom:6px}
+button.alt{display:block;width:100%;margin-top:14px}
+.card{border:2px solid var(--line);border-top:10px solid var(--c);border-radius:24px;box-shadow:0 10px 26px #0002}
+.route i{box-shadow:inset 0 -3px 0 #0003}
+</style></head><body><main id="app"></main><script>
+const KEY='sendplan1',app=document.getElementById('app');
+let S={};try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const today=()=>new Date().toLocaleDateString('en-CA');
+S.hist=S.hist||[];S.edits=S.edits&&S.v?S.edits:{};S.v=2;
+S.start=S.start||Date.now()-((S.week||1)-1)*6048e5;
+const recentSore=S.hist[0]&&(new Date()-new Date(S.hist[0].date))<2.6e8?S.hist[0].sore:0;
+let C={time:180,feel:'Normal',sore:recentSore||0,want:'Auto'},tick,view='home';
+const F={send:['Send day','#b3224f','#ff7a9c'],tension:['Tension board','#2457d6','#86a8ff'],fingers:['Fingers and pulling','#b4460f','#ff9c66'],endurance:['Endurance','#14764a','#63d3a0'],easy:['Easy volume','#6b3fb0','#bc9cf5']};
+const P=[
+['Base','6 problems at V3–V5, up to 3 tries each',4,'10 s hang at bodyweight','4 × 5 pull-ups at +20–25 lb','V2–V3'],
+['Strength','5 problems at V5–V6, up to 4 tries each',5,'10 s hang, add 5–10 lb if you had 3 s left','4 × 4 pull-ups at +30–40 lb','V3–V4'],
+['Power','4 limit problems at V6–V7, stop when speed drops',5,'7 s hang, heavier than last phase','5 × 3 fast pull-ups at +40–50 lb','V3–V4'],
+['Send','Project 2–3 problems at V7–V8, full rest',3,'7 s hang to maintain','3 × 3 pull-ups at +40 lb','V3–V4']];
+const week=()=>Math.min(24,Math.max(1,Math.floor((Date.now()-S.start)/6048e5)+1));
+const ago=d=>Math.round((new Date(today())-new Date(d))/864e5);
+function build(){
+const w=week(),p=P[Math.floor((w-1)/6)],deload=w%6==0,long=C.time>=300,why=[];
+if(C.sore==3)return{rest:true};
+const last=k=>{const h=S.hist.find(x=>x.focus==k);return h?ago(h.date):99};
+let f;
+if(C.sore==2){f='easy';why.push('Sore shoulders or elbows, so no hard pulling today.')}
+else if(C.want!='Auto'){f=C.want}
+else{const recent=S.hist.filter(h=>h.focus!='easy'&&ago(h.date)<=2);
+if(recent.length>=2){f='easy';why.push('Two hard sessions in the last two days.')}
+else if(C.feel=='Strong'&&C.sore==0&&!deload&&last('send')>=7){f='send';why.push('You feel strong and haven’t logged a send day in the past week. Go for your projects.')}
+else{let o=['tension','fingers','endurance'];if(C.feel=='Flat'){o=['endurance'];why.push('Feeling flat, so no max efforts.')}
+if(last('fingers')<2)o=o.filter(k=>k!='fingers');
+f=o.sort((a,b)=>last(b)-last(a))[0];why.push(last(f)>90?'You haven’t logged this one yet.':'It’s been '+last(f)+' days since you did this.')}}
+const prev=S.hist.find(x=>x.focus==f);let tune='';
+if(f!='easy'&&prev){if(prev.rpe>=9){tune=' Last time was '+prev.rpe+'/10: do one set less.'}else if(prev.rpe<=6&&C.feel!='Flat'){tune=' Last time felt easy: add a little weight or a harder grade.'}}
+if(deload){tune=' Deload week: half the sets and tries.'}
+const s=[{n:'Warm-up',d:'Easy cardio, shoulder circles, band rotations, then 6–8 easy problems building up.',m:15}];
+const add=(n,d,m,sets=1,rest=0,hang=0)=>s.push({n,d,m,sets,rest,hang});
+if(f=='send'){add('Project burns','Pick 2–3 projects. Full-effort tries with 3–5 min rest. Stop when your tries get worse.'+tune,long?90:C.time>=180?75:40,8,240);if(C.time>=180)add('Second-chance sends','Problems that almost went recently.',30)}
+if(f=='tension')add('Tension board',p[1]+'.'+tune,long?75:50,5,210);
+if(f=='fingers'){add('Max hangs',p[3]+', 20 mm edge, half crimp or open hand. Stop if anything hurts.'+tune,20,deload?2:p[2],180,parseInt(p[3]));add('Weighted pull-ups',p[4]+'.'+tune,15,deload?2:4,180)}
+if(f=='endurance'){add('4×4 boulders','4 problems at '+p[5]+' back to back = 1 round.'+tune,35,deload?2:3,240);if(C.time>=120)add('High wall','Steady pump, rest about as long as you climbed.',30,4,0)}
+if(f=='easy')add('Easy climbing','Problems well under your limit. Silent feet, straight arms.',long?90:Math.min(60,C.time-30));
+if(long){add('Food break','Eat, drink, sit down.',45);add('High wall','Easy to moderate mileage.',75);add('Fun climbing','Games and easy problems. Leave when movement gets sloppy.',60)}
+else if(C.time>=120&&f!='easy')add('Free climbing','Climb whatever looks fun: new sets, high wall, games with friends. No tracking.',C.time>=180?45:20);
+if(C.time>=120&&C.sore<2&&f!='easy'&&f!='send')add('Core','Knee raises ×8 and 30 s hollow hold.',10,3,60);
+add('Shoulder and elbow care','12–15 each: push-ups, face pulls, band external rotations, reverse wrist curls.',10,2,60);
+return{f,s,why:why.join(' '),w,p:p[0]}}
+function el(t,x,c){const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e}
+const btn=(x,fn,c)=>{const b=el('button',x,c);b.onclick=fn;return b};
+const chips=(title,opts,key)=>[el('h2',title),(()=>{const d=el('div',null,'chips');opts.forEach(([l,v])=>d.append(btn(l,()=>{C[key]=v;draw()},C[key]===v?'on':'')));return d})()];
+const color=f=>document.documentElement.style.setProperty('--c',F[f][matchMedia('(prefers-color-scheme:dark)').matches?2:1]);
+const go=v=>{view=v;clearInterval(tick);draw();scrollTo(0,0)};
+function draw(){
+clearInterval(tick);const A=S.active,out=[];color(A&&view!='home'?A.f:'tension');
+if(view=='home'){
+const w=week(),shift=n=>{S.start=Date.now()-(Math.min(24,Math.max(1,w+n))-1)*6048e5;save();draw()};
+out.push(el('h1','Today’s session'),el('div','Week '+w+' of 24, '+P[Math.floor((w-1)/6)][0]+' phase','mut'));
+const nav=el('div',null,'chips');nav.append(btn('Back a week',()=>shift(-1)),btn('Ahead a week',()=>shift(1)));out.push(nav);
+if(A)out.push(btn('Resume session',()=>go('step'),'go'));
+const want=C.want;C.want='Auto';const sg=build();C.want=want;
+const sc=el('div',null,'card');
+if(sg.rest)sc.append(el('h1','Rest day'),el('p','Painful shoulders or elbows need time off.','mut'));
+else{color(sg.f);sc.append(el('div','Suggested today','mut'),el('h1',F[sg.f][0]),el('p',sg.why,'mut'),btn('Go with this',()=>{C.want='Auto';go('plan')},'go'))}
+out.push(sc,el('div','Or set it up yourself below. Time and soreness change the suggestion.','mut'));
+out.push(...chips('How long?',[['1 hr',60],['2 hr',120],['3 hr',180],['All day',420]],'time'),...chips('How do you feel?',[['Strong','Strong'],['Normal','Normal'],['Flat','Flat']],'feel'),...chips('Shoulders and elbows',[['Fine',0],['Mild',1],['Sore',2],['Painful',3]],'sore'),...chips('Focus',[['Pick for me','Auto'],['Send day','send'],['Tension','tension'],['Fingers','fingers'],['Endurance','endurance'],['Easy','easy']],'want'),btn('Build my session',()=>go('plan'),'go'));
+if(S.hist.length){out.push(el('h2','Recent'));S.hist.slice(0,8).forEach(h=>{const r=el('div',null,'row');r.append(el('span',h.date+' '+F[h.focus][0]),el('span',(h.send?h.send+', ':'')+h.rpe+'/10','mut'));out.push(r)})}}
+if(view=='plan'){const b=build();
+if(b.rest)out.push(el('h1','Rest today'),el('p','Painful shoulders or elbows need time off. If it’s sharp or keeps coming back, see a physio.'));
+else{color(b.f);const c=el('div',null,'card');c.append(el('h1',F[b.f][0]),el('p',b.why,'mut'));b.s.forEach(x=>{const r=el('div',null,'row');r.append(el('span',x.n),el('span',x.m+' min','mut'));c.append(r)});out.push(c,btn('Start session',()=>{S.active={...b,i:0,set:0};save();go('step')},'go'))}
+out.push(btn('Change answers',()=>go('home'),'alt'))}
+if(view=='step'){const x=A.s[A.i],key=A.p+x.n,r=el('div',null,'route'),c=el('div',null,'card');
+A.s.forEach((_,i)=>r.append(el('i',null,i<=A.i?'on':'')));
+const d=el('p',S.edits[key]||x.d);d.contentEditable=true;d.oninput=()=>{S.edits[key]=d.textContent;save()};
+c.append(el('h1',x.n),d,el('div','About '+x.m+' min. Tap the text to edit it.','mut'));out.push(r,c);
+if(x.sets>1){const t=el('div','Set '+Math.min(A.set+1,x.sets)+' of '+x.sets,'big');out.push(t)}
+const clock=el('div','','big');let end=0;
+const run=(s,label)=>{clearInterval(tick);end=Date.now()+s*1000;const f=()=>{const l=Math.max(0,Math.ceil((end-Date.now())/1000));clock.textContent=label+' '+Math.floor(l/60)+':'+String(l%60).padStart(2,'0');if(!l)clearInterval(tick)};f();tick=setInterval(f,200)};
+if(x.hang)out.push(btn('Start '+x.hang+' s hang',()=>{run(5,'Ready');setTimeout(()=>{if(clock.isConnected)run(x.hang,'Hang')},5000)},'go'));
+if(x.sets>1)out.push(btn(x.rest?'Set done, rest':'Set done',()=>{A.set=Math.min(x.sets,A.set+1);save();draw()||0;},'go'));
+if(x.rest&&A.set&&A.set<x.sets){out.push(clock);const left=A.restEnd?Math.ceil((A.restEnd-Date.now())/1000):0;if(left>0)setTimeout(()=>run(left,'Rest'))}else out.push(clock);
+if(x.sets>1&&x.rest){const sb=out.find(e=>e.textContent=='Set done, rest');sb.onclick=()=>{A.set=Math.min(x.sets,A.set+1);A.restEnd=Date.now()+x.rest*1000;save();draw()}}
+const last=A.i==A.s.length-1;
+out.push(btn(last?'Finish':'Next: '+A.s[A.i+1].n,()=>{A.restEnd=0;A.set=0;if(last)go('end');else{A.i++;save();go('step')}},'go'));
+const n=el('div',null,'chips');n.style.marginTop='12px';if(A.i)n.append(btn('Previous',()=>{A.i--;A.set=0;A.restEnd=0;save();go('step')}));n.append(btn('End early',()=>go('end')),btn('Home',()=>go('home')));out.push(n)}
+if(view=='end'){C.rpe=C.rpe||6;
+const send=el('input'),note=el('textarea');send.placeholder='Best send';note.placeholder='Reps, weights, notes';
+send.value=C.send||'';note.value=C.note||'';send.oninput=()=>C.send=send.value;note.oninput=()=>C.note=note.value;
+out.push(el('h1','Nice work'),...chips('How hard was it?',[4,5,6,7,8,9,10].map(n=>[n,n]),'rpe'),...chips('Shoulders and elbows now',[['Fine',0],['Mild',1],['Sore',2],['Painful',3]],'sore'),send,note,btn('Save session',()=>{S.hist.unshift({date:today(),focus:A.f,rpe:C.rpe,sore:C.sore,send:C.send,note:C.note});delete S.active;C.send=C.note='';C.rpe=0;save();go('home')},'go'),btn('Discard',()=>{delete S.active;save();go('home')},'alt'))}
+if(view=='home'){const b=btn('Reset all my data',()=>{if(!b.armed){b.armed=1;b.textContent='Tap again to erase everything';return}
+try{localStorage.removeItem(KEY)}catch(e){}S={hist:[],edits:{},v:2,start:Date.now()};C={time:180,feel:'Normal',sore:0,want:'Auto'};save();go('home')},'alt');out.push(b)}
+app.replaceChildren(...out)}
+save();draw();
+</script></body></html>
